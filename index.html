@@ -1,0 +1,238 @@
+<!doctype html>
+<html lang="en" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; worker-src 'self' blob:; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' blob:; connect-src 'self' blob: data: https://bitmidi.com; font-src 'self' data:; object-src 'none'; base-uri 'none'; form-action 'none'">
+<title>LetYourPrinterSing · Make your 3D printer play any song</title>
+<meta name="description" content="Turn a MIDI or MP3 file, a searched song or a ready-made tune into a Bambu Lab print file that plays the music by moving the printer's motors. Runs in your browser.">
+<link rel="icon" href="favicon-32.png" sizes="32x32" type="image/png">
+<link rel="icon" href="favicon-16.png" sizes="16x16" type="image/png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+<!-- Üst kontroller (MeshTexture düzeni) -->
+<div class="ust-kontroller">
+  <button class="ikon-btn" id="panel-ac" type="button" data-i18n-title="menuTitle" data-i18n-aria="menuTitle" aria-label="Show / hide panel" aria-controls="sidebar" aria-expanded="true"><span></span><span></span><span></span></button>
+  <button class="ikon-btn tema" id="tema" type="button" data-i18n-title="themeTitle" data-i18n-aria="themeTitle" aria-label="Light / dark theme" aria-pressed="false">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="4.2" fill="currentColor"/><path d="M12 2v2.2M12 19.8V22M4.9 4.9l1.6 1.6M17.5 17.5l1.6 1.6M2 12h2.2M19.8 12H22M4.9 19.1l1.6-1.6M17.5 6.5l1.6-1.6"/></svg>
+  </button>
+  <a class="ikon-btn" id="github" href="https://github.com/feridun35/LetYourPrinterSing" target="_blank" rel="noopener" data-i18n-title="githubTitle" data-i18n-aria="githubTitle" aria-label="Source code on GitHub">
+    <svg viewBox="0 0 15 15" width="20" height="20" fill="none" aria-hidden="true"><path fill="currentColor" fill-rule="evenodd" clip-rule="evenodd" d="M7.49933 0.25C3.49635 0.25 0.25 3.49593 0.25 7.50024C0.25 10.703 2.32715 13.4206 5.2081 14.3797C5.57084 14.446 5.70302 14.2222 5.70302 14.0299C5.70302 13.8576 5.69679 13.4019 5.69323 12.797C3.67661 13.235 3.25112 11.825 3.25112 11.825C2.92132 10.9874 2.44599 10.7644 2.44599 10.7644C1.78773 10.3149 2.49584 10.3238 2.49584 10.3238C3.22353 10.375 3.60629 11.0711 3.60629 11.0711C4.25298 12.1788 5.30335 11.8588 5.71638 11.6732C5.78225 11.205 5.96962 10.8854 6.17658 10.7043C4.56675 10.5209 2.87415 9.89918 2.87415 7.12104C2.87415 6.32925 3.15677 5.68257 3.62053 5.17563C3.54576 4.99226 3.29697 4.25521 3.69174 3.25691C3.69174 3.25691 4.30015 3.06196 5.68522 3.99973C6.26337 3.83906 6.8838 3.75895 7.50022 3.75583C8.1162 3.75895 8.73619 3.83906 9.31523 3.99973C10.6994 3.06196 11.3069 3.25691 11.3069 3.25691C11.7026 4.25521 11.4538 4.99226 11.3795 5.17563C11.8441 5.68257 12.1245 6.32925 12.1245 7.12104C12.1245 9.9063 10.4292 10.5192 8.81452 10.6985C9.07444 10.9224 9.30633 11.3648 9.30633 12.0413C9.30633 13.0102 9.29742 13.7922 9.29742 14.0299C9.29742 14.2239 9.42828 14.4496 9.79591 14.3788C12.6746 13.4179 14.75 10.7025 14.75 7.50024C14.75 3.49593 11.5036 0.25 7.49933 0.25Z"/></svg>
+  </a>
+  <div class="dil" role="group" data-i18n-aria="langLabel" aria-label="Language">
+    <button class="dil-btn" data-dil="en" type="button" aria-pressed="false" lang="en">EN</button>
+    <button class="dil-btn" data-dil="tr" type="button" aria-pressed="false" lang="tr">TR</button>
+  </div>
+  <button class="ikon-btn" id="yardim-ac" type="button" data-i18n-title="guideTitle" data-i18n-aria="guideTitle" aria-label="Workflow guide" aria-haspopup="dialog">?</button>
+</div>
+
+<aside class="sidebar" id="sidebar">
+  <div class="sidebar-content">
+    <div class="logo">
+      <span class="logo-main">LetYourPrinterSing</span>
+      <span class="logo-sub">by Feridun Oktar</span>
+    </div>
+
+    <!-- Şarkı -->
+    <section class="panel" aria-labelledby="h-sarki">
+      <div class="baslik-satir">
+        <h2 id="h-sarki" data-i18n="secSong">Song</h2>
+        <div class="yardim-kap">
+          <button class="yardim-ikon" type="button" data-i18n-aria="helpLabel" aria-label="How it works" aria-describedby="yardim-balon">?</button>
+          <div class="yardim-balon" id="yardim-balon" role="tooltip">
+            <h3 data-i18n="howTitle">How it works</h3>
+            <div class="adimlar">
+              <div><span class="n">1</span><span data-i18n="tip1">Load a MIDI or MP3, search, or pick a tune</span></div>
+              <div><span class="n">2</span><span data-i18n="tip2">Choose your printer</span></div>
+              <div><span class="n">3</span><span data-i18n="tip3">Listen to the preview</span></div>
+              <div><span class="n">4</span><span data-i18n="tip4">Adjust voices, key, speed and length</span></div>
+              <div><span class="n">5</span><span data-i18n="tip5">Download the file and print it</span></div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="sekme3" id="kaynak-sekme" role="tablist" aria-labelledby="h-sarki">
+        <button type="button" role="tab" id="sekme-dosya" aria-controls="kaynak-dosya" data-k="dosya" data-i18n="tabFile">File</button>
+        <button type="button" role="tab" id="sekme-ara" aria-controls="kaynak-ara" data-k="ara" data-i18n="tabSearch">Search</button>
+        <button type="button" role="tab" id="sekme-hazir" aria-controls="kaynak-hazir" data-k="hazir" data-i18n="tabLibrary">Library</button>
+      </div>
+
+      <div class="kaynak" id="kaynak-dosya" role="tabpanel" aria-labelledby="sekme-dosya" data-k="dosya">
+        <button class="yesil-btn tam birak-hedef" id="dosya-yukle" type="button" data-i18n="btnLoad">Load MIDI or MP3</button>
+        <input type="file" id="dosya-sec" accept=".mid,.midi,audio/midi,audio/x-midi,.mp3,.wav,.ogg,.m4a,.flac,audio/*" hidden>
+        <p class="kucuk-not" data-i18n="fileNote">MIDI gives the cleanest result. MP3 is turned into notes in your browser; single-instrument tracks work best.</p>
+        <div class="ilerleme" id="ilerleme" hidden><div class="ilerleme-cubuk" role="progressbar" aria-valuemin="0" aria-valuemax="100" id="ilerleme-cubuk"><i id="ilerleme-dolu"></i></div><span id="ilerleme-yazi" aria-live="polite"></span></div>
+      </div>
+
+      <div class="kaynak" id="kaynak-ara" role="tabpanel" aria-labelledby="sekme-ara" data-k="ara" hidden>
+        <div class="ara-satir" role="search">
+          <input type="search" class="metin-girdi" id="ara-girdi" data-i18n-ph="searchPh" data-i18n-aria="searchLabel" aria-label="Song name" placeholder="Song name, e.g. tetris" autocomplete="off" enterkeyhint="search">
+          <button class="mavi-btn" id="ara-btn" type="button" data-i18n="btnSearch">Search</button>
+        </div>
+        <ul class="liste" id="ara-sonuc" aria-live="polite"></ul>
+        <p class="kucuk-not" data-i18n="searchNote">Results come from the BitMidi library. Only your search words and the chosen MIDI file travel over the network.</p>
+      </div>
+
+      <div class="kaynak" id="kaynak-hazir" role="tabpanel" aria-labelledby="sekme-hazir" data-k="hazir" hidden>
+        <ul class="liste" id="hazir-liste"></ul>
+        <p class="kucuk-not" data-i18n="libNote">Public-domain melodies, arranged by hand for the printer's two motors.</p>
+      </div>
+
+      <div class="sarki-kart" id="sarki-kart" hidden>
+        <span class="sarki-ad" id="sarki-ad"></span>
+        <span class="sarki-bilgi" id="sarki-bilgi"></span>
+      </div>
+    </section>
+
+    <!-- Yazıcı -->
+    <section class="panel" aria-labelledby="h-yazici">
+      <div class="baslik-satir"><h2 id="h-yazici"><label for="yazici" data-i18n="secPrinter">Printer</label></h2></div>
+      <select class="metin-girdi" id="yazici"></select>
+      <div class="grid-kontrol secim-satir">
+        <label for="aile" data-i18n="pitchFix">Measured A4</label>
+        <div class="birimli"><input type="number" class="metin-girdi kucuk" id="aile" min="55" max="880" step="0.1" value="220" inputmode="decimal" aria-describedby="perde-durum aile-not"><span aria-hidden="true">Hz</span></div>
+      </div>
+      <p class="perde-durum" id="perde-durum" hidden></p>
+      <details class="aciklama">
+        <summary data-i18n="pitchMore">About the pitch</summary>
+        <p class="kucuk-not" id="aile-not"></p>
+      </details>
+      <button class="hap-btn tam" id="ton-testi" type="button" data-i18n="btnPitchTest">Download pitch test</button>
+    </section>
+
+    <!-- Parçalar -->
+    <section class="panel" id="parca-panel" aria-labelledby="h-parca" hidden>
+      <div class="baslik-satir"><h2 id="h-parca" data-i18n="secTracks">Tracks</h2></div>
+      <ul class="parcalar" id="parcalar"></ul>
+      <div class="sadece-mp3" hidden>
+        <div class="grid-kontrol"><label for="hassas" data-i18n="sensitivity">Note detection</label><input type="range" id="hassas" min="1" max="10" value="5"><output id="o-hassas" for="hassas">5</output></div>
+      </div>
+    </section>
+
+    <!-- Düzen -->
+    <section class="panel" aria-labelledby="h-duzen">
+      <div class="baslik-satir"><h2 id="h-duzen" data-i18n="secArrange">Arrangement</h2></div>
+      <div class="grid-kontrol"><span class="etiket-yazi" id="l-yontem" data-i18n="style">Style</span>
+        <div class="seg" id="yontem" role="radiogroup" aria-labelledby="l-yontem">
+          <button type="button" role="radio" data-v="gur" data-i18n="styleLoud" data-i18n-title="styleLoudTip" title="Louder: the melody vibrates the toolhead, the bass slowly moves it">Loud</button><button type="button" role="radio" data-v="kayma" data-i18n="styleMove" data-i18n-title="styleMoveTip" title="The toolhead glides around the bed: fun to watch, quieter">Moving</button>
+        </div><span></span>
+      </div>
+      <div class="grid-kontrol"><span class="etiket-yazi" id="l-ses" data-i18n="voices">Voices</span>
+        <div class="seg" id="ses-sayisi" role="radiogroup" aria-labelledby="l-ses">
+          <button type="button" role="radio" data-v="1" data-i18n-aria="voices1" aria-label="Melody only">1</button><button type="button" role="radio" data-v="2" data-i18n-aria="voices2" aria-label="Melody and bass">2</button>
+        </div><span></span>
+      </div>
+      <div class="grid-kontrol"><label for="ton" data-i18n="transpose">Transpose</label><input type="range" id="ton" min="-24" max="24" value="0"><output id="o-ton" for="ton">0</output></div>
+      <button class="hap-btn kucuk-hap" id="oto-ton" type="button" data-i18n="btnAutoKey">Fit to printer</button>
+      <div class="grid-kontrol"><label for="hiz" data-i18n="speed">Speed</label><input type="range" id="hiz" min="50" max="200" value="100" step="5"><output id="o-hiz" for="hiz">100%</output></div>
+      <div class="grid-kontrol"><label for="bas" data-i18n="start">Start</label><input type="range" id="bas" min="0" max="60" value="0" step="0.5"><output id="o-bas" for="bas">0:00</output></div>
+      <div class="grid-kontrol"><label for="uzun" data-i18n="length">Length</label><input type="range" id="uzun" min="2" max="300" value="60" step="0.5"><output id="o-uzun" for="uzun">1:00</output></div>
+      <ul class="uyarilar" id="uyarilar" aria-live="polite"></ul>
+    </section>
+
+    <!-- Çıktı -->
+    <section class="panel" aria-labelledby="h-cikti">
+      <div class="baslik-satir"><h2 id="h-cikti" data-i18n="secOutput">Output</h2></div>
+      <div class="sekme3" id="mod-sekme" role="radiogroup" data-i18n-aria="outputLabel" aria-label="Output type">
+        <button type="button" role="radio" data-k="concert" data-i18n="modeConcert">Song only</button>
+        <button type="button" role="radio" data-k="start" data-i18n="modeStart">Start sound</button>
+        <button type="button" role="radio" data-k="end" data-i18n="modeEnd">End sound</button>
+      </div>
+      <p class="kucuk-not" id="mod-not"></p>
+      <div class="cikti-dugmeler" id="cikti-dugmeler">
+        <button class="mavi-btn tam" id="indir" type="button" disabled>Download print file</button>
+        <button class="hap-btn tam" id="kopyala" type="button" disabled data-i18n="btnCopy">Copy G-code</button>
+      </div>
+      <button class="hap-btn tam" id="nasil" type="button" aria-haspopup="dialog">How do I send it to my printer?</button>
+      <p class="durum" id="durum" role="status"></p>
+      <p class="gorunmez" id="ozet"></p>
+    </section>
+
+    <section class="panel alt-bilgi">
+      <div><span data-i18n="version">Version</span>: v1.1</div>
+      <p data-i18n="footNote">Everything runs in your browser. Your files are never uploaded.</p>
+      <p class="tesekkur" data-i18n-html="credits"></p>
+    </section>
+  </div>
+</aside>
+
+<main class="viewport" id="viewport">
+  <div class="sahne" id="sahne">
+    <div class="rulo-kap" id="rulo-kap" tabindex="0" role="img" aria-describedby="ozet" hidden>
+      <canvas id="rulo" aria-hidden="true"></canvas>
+    </div>
+    <div class="lejant" id="lejant" hidden>
+      <span><i class="y"></i><b data-i18n="legY">Motor A · melody</b></span>
+      <span id="lejant-bas"><i class="z"></i><b data-i18n="legZ">Motor B · bass</b></span>
+      <span><i class="k"></i><b data-i18n="legSrc">Original notes</b></span>
+    </div>
+    <div class="karsilama" id="karsilama">
+      <h1 data-i18n="welcomeH">Let Your Printer Sing</h1>
+      <p data-i18n="welcomeP">Load a MIDI or MP3, search for a song or pick one from the library. You can also drop a file anywhere on the page.</p>
+    </div>
+    <div class="sahne-durum" id="sahne-durum" role="status" hidden><span class="donen" aria-hidden="true"></span><span id="sahne-durum-yazi"></span></div>
+  </div>
+  <div class="tasima" id="tasima" hidden>
+    <button type="button" id="cal" class="cal-btn" data-i18n-title="play" data-i18n-aria="play" aria-label="Play" aria-pressed="false">
+      <svg class="ic-play" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M8 5.5v13l11-6.5z"/></svg>
+      <svg class="ic-pause" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M7 5h3.5v14H7zM13.5 5H17v14h-3.5z"/></svg>
+    </button>
+    <button type="button" id="dur" data-i18n-title="stop" data-i18n-aria="stop" aria-label="Stop"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M7 7h10v10H7z"/></svg></button>
+    <span class="zaman" id="zaman">0:00 / 0:00</span>
+    <div class="seg kucuk" id="dinle-mod" role="radiogroup" data-i18n-aria="hearLabel" aria-label="Preview sound">
+      <button type="button" role="radio" data-v="printer" data-i18n="hearPrinter">Printer</button>
+      <button type="button" role="radio" data-v="source" data-i18n="hearSource">Original</button>
+    </div>
+  </div>
+  <div class="toast" id="toast" role="alert" hidden></div>
+</main>
+
+<div class="birak-perde" id="birak-perde" hidden>
+  <div class="birak-kart">
+    <svg viewBox="0 0 24 24" width="44" height="44" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 15V3"/><path d="m7 8 5-5 5 5"/><path d="M20 15v4a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2v-4"/></svg>
+    <h2 data-i18n="dropHere">Drop the file</h2>
+    <p data-i18n="dropTypes">MIDI (.mid) or audio (MP3, WAV, OGG, M4A)</p>
+  </div>
+</div>
+
+<!-- İş akışı rehberi -->
+<div class="modal" id="rehber" hidden>
+  <div class="modal-kart rehber" role="dialog" aria-modal="true" aria-labelledby="rehber-baslik">
+    <button class="modal-x" type="button" data-kapat="rehber" data-i18n-aria="close" aria-label="Close">×</button>
+    <h1 id="rehber-baslik" data-i18n="guideH">Workflow Guide</h1>
+    <ol class="rehber-adimlar">
+      <li><span class="n">1</span><span><b data-i18n="g1b">Song:</b> <span data-i18n="g1">load a MIDI or MP3, search by name, or pick from the library.</span></span></li>
+      <li><span class="n">2</span><span><b data-i18n="g2b">Printer:</b> <span data-i18n="g2">choose your Bambu Lab model.</span></span></li>
+      <li><span class="n">3</span><span><b data-i18n="g3b">Listen:</b> <span data-i18n="g3">play the preview and pick the tracks that carry the tune.</span></span></li>
+      <li><span class="n">4</span><span><b data-i18n="g4b">Adjust:</b> <span data-i18n="g4">voices, key, speed and the part of the song to play.</span></span></li>
+      <li><span class="n">5</span><span><b data-i18n="g5b">Print:</b> <span data-i18n="g5">download the song-only print file, or copy a start or end sound into your printer profile.</span></span></li>
+    </ol>
+    <div class="not-kutu sari"><b data-i18n="noteB">⚠ Important:</b> <span data-i18n="noteT">The toolhead is driven by two motors, so the printer plays two notes at once: melody and bass.</span></div>
+    <div class="not-kutu mavi"><b data-i18n="privB">🔒 Your privacy matters!</b> <span data-i18n="privT">Files are processed on your own computer and never uploaded.</span></div>
+    <button class="mavi-btn" id="rehber-kapat" type="button" data-kapat="rehber" data-i18n="gotIt">Got it</button>
+  </div>
+</div>
+
+<!-- Yazıcıya gönderme -->
+<div class="modal" id="gonder" hidden>
+  <div class="modal-kart rehber gonder" role="dialog" aria-modal="true" aria-labelledby="gonder-baslik">
+    <button class="modal-x" type="button" data-kapat="gonder" data-i18n-aria="close" aria-label="Close">×</button>
+    <h1 id="gonder-baslik">Send it to your printer</h1>
+    <div id="gonder-icerik"></div>
+    <button class="mavi-btn" id="gonder-kapat" type="button" data-kapat="gonder" data-i18n="gotIt">Got it</button>
+  </div>
+</div>
+
+<script src="vendor/tonejs-midi.min.js"></script>
+<script src="engine.js"></script>
+<script src="pack3mf.js"></script>
+<script src="data/paket-ek.js"></script>
+<script src="songs.js"></script>
+<script src="i18n.js"></script>
+<script src="app.js"></script>
+</body>
+</html>

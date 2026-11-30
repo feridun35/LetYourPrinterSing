@@ -1,0 +1,4 @@
+# Bambu ayar bloğu bayt bayt korunur (G-code CONFIG_BLOCK)
+data/config-block.txt -text
+*.bin binary
+*.png binary
