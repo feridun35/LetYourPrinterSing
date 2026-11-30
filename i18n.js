@@ -85,7 +85,7 @@ window.METIN = {
     eFile: 'This file type is not supported. Use MIDI (.mid) or audio (MP3, WAV, OGG, M4A).',
     eMidi: 'This MIDI file could not be read.', eNoNotes: 'This MIDI file has no notes.', eAudio: 'This audio file could not be decoded by the browser.',
     eSearch: 'Search failed. Check your connection and try again.', eTimeout: 'BitMidi did not answer. Try again in a moment.', eModel: 'The note model could not be loaded.',
-    eCopy: 'Copying failed. Use Download instead.', eBusy: 'Still working on the previous file. Wait a moment.',
+    eCopy: 'Copying failed. Use Download instead.', eBusy: 'Still working on the previous file. Wait a moment.', busyWork: 'Working…',
   },
   tr: {
     menuTitle: 'Paneli aç / kapat', themeTitle: 'Açık / koyu tema', guideTitle: 'İş akışı rehberi', githubTitle: "GitHub'daki kaynak kod",
@@ -172,6 +172,6 @@ window.METIN = {
     eFile: 'Bu dosya türü desteklenmiyor. MIDI (.mid) ya da ses (MP3, WAV, OGG, M4A) kullan.',
     eMidi: 'Bu MIDI dosyası okunamadı.', eNoNotes: 'Bu MIDI dosyasında hiç nota yok.', eAudio: 'Tarayıcı bu ses dosyasını çözemedi.',
     eSearch: 'Arama başarısız. Bağlantını kontrol edip tekrar dene.', eTimeout: 'BitMidi cevap vermedi. Biraz sonra tekrar dene.', eModel: 'Nota modeli yüklenemedi.',
-    eCopy: 'Kopyalanamadı. İndir düğmesini kullan.', eBusy: 'Önceki dosya hâlâ işleniyor. Biraz bekle.',
+    eCopy: 'Kopyalanamadı. İndir düğmesini kullan.', eBusy: 'Önceki dosya hâlâ işleniyor. Biraz bekle.', busyWork: 'İşleniyor…',
   },
 };

@@ -196,6 +196,14 @@ body.panel-kapali .lejant{max-width:calc(100% - 330px)}
 .birak-kart p{font-size:.95rem;color:var(--text-muted)}
 .birak-hedef.uzerinde{outline:2.5px dashed var(--accent-blue);outline-offset:3px}
 .sahne-durum{position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);display:flex;align-items:center;gap:12px;padding:14px 22px;border-radius:12px;background:var(--bg-panel);border:1px solid var(--border-color);box-shadow:0 10px 30px rgba(0,0,0,.2);font-size:.95rem;z-index:20;max-width:calc(100% - 32px)}
+/* Buz örtüsü: uzun iş sürerken sayfa buzlanır. Belirmesi (opaklık) ve dönen işaret GPU'da çalışır, ana
+   iş parçacığı meşgulken de görünür. Kısa işlerde yanıp sönmesin diye 0,15 sn gecikmeyle belirir. */
+.buz{position:fixed;inset:0;z-index:1500;display:flex;align-items:center;justify-content:center;background:rgba(10,12,18,.38);-webkit-backdrop-filter:blur(7px) saturate(.85);backdrop-filter:blur(7px) saturate(.85);opacity:0;pointer-events:none;transition:opacity .18s;will-change:opacity}
+[data-theme="light"] .buz{background:rgba(235,240,248,.45)}
+.buz.acik{opacity:1;pointer-events:auto;transition:opacity .2s .15s}
+.buz.acik.hemen{transition-delay:0s}
+.buz-kutu{display:flex;align-items:center;gap:12px;padding:14px 22px;border-radius:12px;background:var(--bg-panel);color:var(--text-main);border:1px solid var(--border-color);box-shadow:0 10px 30px rgba(0,0,0,.25);font-size:.95rem;max-width:calc(100% - 32px)}
+.buz .donen{will-change:transform}
 .donen{width:18px;height:18px;border-radius:50%;border:2.5px solid rgba(33,150,243,.25);border-top-color:var(--accent-blue);animation:don 1s linear infinite;flex-shrink:0}
 @keyframes don{to{transform:rotate(360deg)}}
 .toast{position:absolute;top:18px;left:50%;transform:translateX(-50%);background:#f44336;color:#fff;padding:10px 18px;border-radius:8px;font-size:.9rem;box-shadow:0 10px 30px rgba(0,0,0,.25);z-index:60;max-width:80%}
@@ -249,5 +257,6 @@ body.panel-kapali .lejant{max-width:calc(100% - 330px)}
 
 /* ---------- hareketi azalt ---------- */
 @media (prefers-reduced-motion: reduce){
+  .buz,.buz.acik{transition:none}
   *,*::before,*::after{transition-duration:.01ms!important;animation-duration:.01ms!important;animation-iteration-count:1!important;scroll-behavior:auto!important}
 }

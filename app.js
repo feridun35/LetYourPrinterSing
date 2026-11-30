@@ -169,10 +169,10 @@ function modNotu() {
 function segSec(kap, v) {
   kap.querySelectorAll('button').forEach(b => { const a = b.dataset.v == v; b.classList.toggle('aktif', a); b.setAttribute('aria-checked', a); b.tabIndex = a ? 0 : -1; });
 }
-function sesSayisiSec(v) { durum.sesSayisi = +v; localStorage.setItem('lyps-ses-sayisi', durum.sesSayisi); segSec($('ses-sayisi'), durum.sesSayisi); yenile(); }
+function sesSayisiSec(v) { durum.sesSayisi = +v; localStorage.setItem('lyps-ses-sayisi', durum.sesSayisi); segSec($('ses-sayisi'), durum.sesSayisi); yenileBuzlu(); }
 $('ses-sayisi').addEventListener('click', e => { const b = e.target.closest('button'); if (b) sesSayisiSec(b.dataset.v); });
 okTuslari($('ses-sayisi'), b => sesSayisiSec(b.dataset.v));
-function yontemSec(v) { durum.yontem = v === 'kayma' ? 'kayma' : 'gur'; localStorage.setItem('lyps-yontem', durum.yontem); segSec($('yontem'), durum.yontem); yenile(); }
+function yontemSec(v) { durum.yontem = v === 'kayma' ? 'kayma' : 'gur'; localStorage.setItem('lyps-yontem', durum.yontem); segSec($('yontem'), durum.yontem); yenileBuzlu(); }
 $('yontem').addEventListener('click', e => { const b = e.target.closest('button'); if (b) yontemSec(b.dataset.v); });
 okTuslari($('yontem'), b => yontemSec(b.dataset.v));
 function dinleSec(v) {
@@ -189,7 +189,7 @@ okTuslari($('dinle-mod'), b => dinleSec(b.dataset.v));
   YAZICILAR.forEach(p => { const o = document.createElement('option'); o.value = p.id; o.textContent = 'Bambu Lab ' + p.name; s.appendChild(o); });
   s.value = yazici().id; $('aile').value = String(durum.la);
 })();
-$('yazici').addEventListener('change', e => { durum.yazici = e.target.value; localStorage.setItem('lyps-yazici', durum.yazici); yenile(); });
+$('yazici').addEventListener('change', e => { durum.yazici = e.target.value; localStorage.setItem('lyps-yazici', durum.yazici); yenileBuzlu(); });
 $('aile').addEventListener('change', e => {
   const v = parseFloat(String(e.target.value).replace(',', '.'));
   if (!(v >= LA_MIN && v <= LA_MAX)) {
@@ -235,9 +235,9 @@ function araliklar() {
   if (+$('bas').value > +$('bas').max) $('bas').value = $('bas').max;
 }
 ['ton', 'hiz', 'bas', 'uzun'].forEach(id => $(id).addEventListener('input', () => { if (id === 'hiz') araliklar(); ciktiYaz(); yenileGecikmeli(); }));
-$('hassas').addEventListener('input', () => { ciktiYaz(); clearTimeout(hassasZ); hassasZ = setTimeout(() => { mp3Notalari(); yenile(); }, 220); });
+$('hassas').addEventListener('input', () => { ciktiYaz(); clearTimeout(hassasZ); hassasZ = setTimeout(() => buzlu(() => { mp3Notalari(); yenile(); }), 220); });
 let hassasZ;
-$('oto-ton').onclick = () => { if (!durum.song) return; durum.otoTon = E.autoTranspose(durum.song, secenek(), E.FAMILIES[aile()]); $('ton').value = durum.otoTon; ciktiYaz(); yenile(); };
+$('oto-ton').onclick = () => { if (!durum.song) return; durum.otoTon = E.autoTranspose(durum.song, secenek(), E.FAMILIES[aile()]); $('ton').value = durum.otoTon; ciktiYaz(); yenileBuzlu(); };
 function denetimler(acik) {
   ['ton', 'hiz', 'bas', 'uzun', 'oto-ton'].forEach(id => { $(id).disabled = !acik; });
   for (const id of ['ses-sayisi', 'yontem']) $(id).querySelectorAll('button').forEach(b => { b.disabled = !acik; });
@@ -260,7 +260,7 @@ function sarkiAyarla(song, kaynak, bilgi) {
   $('sarki-bilgi').textContent = bilgi || '';
   $('sarki-kart').hidden = false;
   document.querySelector('.sadece-mp3').hidden = kaynak !== 'mp3';
-  ciktiYaz(); parcalariCiz(); yenile();
+  ciktiYaz(); parcalariCiz(); yenileBuzlu();
   $('rulo-kap').scrollLeft = 0;
   if (darEkran()) $('sahne').scrollIntoView({ behavior: 'smooth', block: 'start' });
 }
@@ -301,7 +301,7 @@ function parcalariCiz() {
     }
     cb.addEventListener('change', () => {
       if (cb.checked) durum.secili.add(i); else durum.secili.delete(i);
-      li.classList.toggle('kapali', !cb.checked); yenile();
+      li.classList.toggle('kapali', !cb.checked); yenileBuzlu();
     });
     ul.appendChild(li);
   });
@@ -376,12 +376,21 @@ function ilerlemeYaz(oran, yazi) {
   $('ilerleme-yazi').textContent = yazi;
 }
 const bekle = () => new Promise(r => setTimeout(r, 30));   // arayüz bir kare çizebilsin
+/* Buz örtüsü (Feridun: "bir şey değişince ekran buzlaşsın ki kullanıcı kafayı yemesin"): ağır iş öncesi
+ * açılır, bir kare çizildikten sonra iş başlar; örtü GPU'da belirdiği için iş sürerken de görünür. */
+let buzSay = 0;
+function buzla(yazi, hemen) { buzSay++; const b = $('buz'); $('buz-yazi').textContent = yazi || t('busyWork'); b.classList.toggle('hemen', !!hemen); b.classList.add('acik'); b.setAttribute('aria-hidden', 'false'); }
+function cozul() { buzSay = Math.max(0, buzSay - 1); if (!buzSay) { const b = $('buz'); b.classList.remove('acik', 'hemen'); b.setAttribute('aria-hidden', 'true'); } }
+const kareBekle = () => new Promise(r => requestAnimationFrame(() => setTimeout(r, 0)));
+async function buzlu(fn) { buzla(); await kareBekle(); try { fn(); } finally { cozul(); } }
+const yenileBuzlu = () => buzlu(yenile);
 async function sesYukle(f) {
   const no = yeniYukleme();
   mesgul = true; $('dosya-yukle').disabled = true;
-  const ilerleme = (o, y) => { if (no === yukNo) ilerlemeYaz(o, y); };
+  const ilerleme = (o, y) => { if (no === yukNo) { ilerlemeYaz(o, y); $('buz-yazi').textContent = y; } };
+  buzla(t('sDecoding'), true);
   try {
-    ilerleme(0.02, t('sDecoding')); await bekle();
+    ilerleme(0.02, t('sDecoding')); await kareBekle();
     let buf;
     try { buf = await sesBaglami().decodeAudioData((await f.arrayBuffer()).slice(0)); }
     catch (e) { throw new Error(t('eAudio')); }
@@ -405,7 +414,7 @@ async function sesYukle(f) {
     sarkiAyarla(song, 'mp3', `${f.name} · ${fmt(buf.duration)}`);
     if (durum.mp3.trimmed) bildir(t('sTrimmed', MAX_AUDIO_SEC), true);
   } catch (e) { if (e && e.message === 'iptal') return; console.error(e); if (no === yukNo) bildir(e.message || t('eAudio')); }
-  finally { if (no === yukNo) { ilerlemeYaz(null); mesgul = false; $('dosya-yukle').disabled = false; } }
+  finally { cozul(); if (no === yukNo) { ilerlemeYaz(null); mesgul = false; $('dosya-yukle').disabled = false; } }
 }
 /* Ses çevirisinin kırıntılarını temizler. Hassasiyet yükselince Basic Pitch zayıf, kısa notalar da
  * buluyor; melodi her an en tiz notayı aldığı için bunlar uzun notaları bölüyordu (Feridun,
@@ -557,7 +566,7 @@ function hazirListeCiz() {
 
 /* ------------------------------------------------------------------ düzenle + G-code */
 let yenileZ;
-function yenileGecikmeli() { clearTimeout(yenileZ); yenileZ = setTimeout(yenile, 120); }
+function yenileGecikmeli() { clearTimeout(yenileZ); yenileZ = setTimeout(yenileBuzlu, 120); }
 function yenile() {
   const song = durum.song;
   $('karsilama').hidden = !!song || !$('sahne-durum').hidden;
