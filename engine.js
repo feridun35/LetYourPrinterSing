@@ -366,6 +366,60 @@ function titresimMoves(arr, mo, ratio) {
   return { lines, sec, capped: 0 };
 }
 
+/* ---------------------------------------------------------------- ses kaydında melodi izleme
+ * Ses kaydından çıkan notalarda "her an en tiz nota" yoğun karışımda gitar/zil üst seslerini seçiyor
+ * (2026-11-30, canlı rock kaydı: melodinin %44'ü <120 ms kırıntı, %27'si >7 yarım ses atlama).
+ * Dinamik programlama: 20 ms karelerde her perde için "çalıyor" ve "sustu (son perde buydu)" durumları.
+ * Puan = notanın gücü; perde değişimi 1 + 5·|Δ|/12 cezalı; sessizliğe giriş ve çıkış 0,4 cezalı, sessizlik
+ * son perdeyi unutturmaz. Aynı perdede yeni nota başlarsa (tekrar) parça bölünür. notalar: {time,
+ * duration, midi, velocity}; o: {lo, hi} MIDI aralığı. Dans Et'te kırıntı %44 → %0, atlama %27 → %8. */
+function melodiIzle(notalar, o) {
+  const KARE = 0.02, SABIT = 1, ATLAMA = 5, GIRIS = 0.4, CIKIS = 0.4, SESSIZ = 0.02, EN_KISA = 0.1;
+  const sec = notalar.filter(n => n.midi >= o.lo && n.midi <= o.hi);
+  if (!sec.length) return [];
+  const lo = o.lo, S = o.hi - o.lo + 1, N = 2 * S;   // 0..S-1 çalıyor, S..N-1 sustu
+  const T = Math.ceil(Math.max(...sec.map(n => n.time + n.duration)) / KARE) + 1;
+  const guc = new Float32Array(T * S), kim = new Int32Array(T * S).fill(-1);
+  sec.forEach((n, ni) => {
+    const q = n.midi - lo, v = n.velocity || 0.5;
+    for (let k = Math.max(0, Math.floor(n.time / KARE)); k < Math.min(T, Math.ceil((n.time + n.duration) / KARE)); k++) {
+      if (v > guc[k * S + q]) { guc[k * S + q] = v; kim[k * S + q] = ni; }
+    }
+  });
+  const atla = (a, b) => (a === b ? 0 : SABIT + ATLAMA * Math.abs(a - b) / 12);
+  let p = new Float64Array(N).fill(-1e12); for (let j = S; j < N; j++) p[j] = 0;
+  const geri = new Int16Array(T * N);
+  for (let k = 0; k < T; k++) {
+    const y = new Float64Array(N).fill(-1e12);
+    for (let q = 0; q < S; q++) {
+      // sustu q: ya zaten susuyordu ya da q'yu çalarken sustu
+      const a = p[S + q], b = p[q] - CIKIS;
+      y[S + q] = Math.max(a, b) + SESSIZ; geri[k * N + S + q] = a >= b ? S + q : q;
+      if (!(guc[k * S + q] > 0)) continue;
+      let best = -1e12, bi = 0;
+      for (let i = 0; i < N; i++) {
+        if (p[i] < -1e11) continue;
+        const r = i % S, c = p[i] - (i < S ? atla(r, q) : GIRIS + atla(r, q));
+        if (c > best) { best = c; bi = i; }
+      }
+      y[q] = best + guc[k * S + q]; geri[k * N + q] = bi;
+    }
+    p = y;
+  }
+  let j = 0; for (let i = 1; i < N; i++) if (p[i] > p[j]) j = i;
+  const yol = new Int16Array(T);
+  for (let k = T - 1; k >= 0; k--) { yol[k] = j; j = geri[k * N + j]; }
+  const out = [];
+  for (let k = 0; k < T;) {
+    const q = yol[k], id = q < S ? kim[k * S + q] : -1;
+    let e = k + 1, v = q < S ? guc[k * S + q] : 0;
+    while (e < T && yol[e] === q && (q >= S || kim[e * S + q] === id)) { if (q < S) v = Math.max(v, guc[e * S + q]); e++; }
+    if (q < S && (e - k) * KARE >= EN_KISA) out.push({ time: +(k * KARE).toFixed(3), duration: +((e - k) * KARE).toFixed(3), midi: lo + q, velocity: +v.toFixed(3) });
+    k = e;
+  }
+  return out;
+}
+
 /* Filament işareti: Bambu Studio paketi yeniden kurarken slice_info'ya filamenti yalnız G-code
  * ekstrüzyon yapıyorsa yazar. Filamentsiz iş P1S'te sessizce atlanıyordu (2026-11-10: Studio'nun
  * yazıcıya gönderdiği dosyada filament listesi boştu). 2 mikron geri + 2 mikron ileri: net sıfır,
@@ -556,5 +610,5 @@ function hizTavani(arr, pr, ratio) {
   return n;
 }
 
-root.Engine = { titresimOran, titresimMoves, titresimNota, titresimKaydir, titresimYazilan, TITRESIM_ALT, TITRESIM_UST, TITRESIM_Y, hizTavani, FAMILIES, PRINTERS, VOICES, ADIM_MM, KUTU, DUYULAN, LA_BEKLENEN, HIZ_TAVAN, ORAN_MIN, ORAN_MAX, TUNING_SEC, hz, noteName, autoTranspose, arrange, gcode, motionMoves, tuningTest, renderPrinter, renderSource, songFromScore, parseVoice };
+root.Engine = { melodiIzle, titresimOran, titresimMoves, titresimNota, titresimKaydir, titresimYazilan, TITRESIM_ALT, TITRESIM_UST, TITRESIM_Y, hizTavani, FAMILIES, PRINTERS, VOICES, ADIM_MM, KUTU, DUYULAN, LA_BEKLENEN, HIZ_TAVAN, ORAN_MIN, ORAN_MAX, TUNING_SEC, hz, noteName, autoTranspose, arrange, gcode, motionMoves, tuningTest, renderPrinter, renderSource, songFromScore, parseVoice };
 })(typeof window !== 'undefined' ? window : globalThis);

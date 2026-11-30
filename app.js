@@ -22,7 +22,7 @@ function diliUygula() {
   document.querySelectorAll('[data-i18n-ph]').forEach(e => { e.placeholder = t(e.dataset.i18nPh); });
   document.querySelectorAll('[data-i18n-aria]').forEach(e => { e.setAttribute('aria-label', t(e.dataset.i18nAria)); });
   document.querySelectorAll('.dil-btn').forEach(b => { const a = b.dataset.dil === dil; b.classList.toggle('aktif', a); b.setAttribute('aria-pressed', a); });
-  if (durum.mp3 && durum.song) durum.song.tracks[0].name = t('mp3Track');
+  if (durum.mp3 && durum.song) { durum.song.tracks[0].name = t('melody'); durum.song.tracks[1].name = t('bass'); }
   hazirListeCiz(); aileNotu(); modNotu(); parcalariCiz(); yenile();
 }
 document.querySelectorAll('.dil-btn').forEach(b => b.onclick = () => { dil = b.dataset.dil; localStorage.setItem('dil', dil); diliUygula(); });
@@ -408,7 +408,7 @@ async function sesYukle(f) {
     await bp.evaluateModel(mono, (fr, on) => { if (no !== yukNo) throw new Error('iptal'); frames.push(...fr); onsets.push(...on); }, p => { if (no !== yukNo) throw new Error('iptal'); ilerleme(0.08 + p * 0.9, t('sTranscribe', Math.round(p * 100))); });
     if (no !== yukNo) return;          // bu arada başka bir şarkı seçildi: sonucu at (arayüz zaten serbest)
     durum.mp3 = { frames, onsets, audio: buf, trimmed: buf.duration > MAX_AUDIO_SEC };
-    const song = { title: f.name.replace(/\.[^.]+$/, ''), tracks: [{ name: t('mp3Track'), instrument: '', drum: false, notes: [] }], duration: sure };
+    const song = { title: f.name.replace(/\.[^.]+$/, ''), tracks: [{ name: t('melody'), instrument: '', drum: false, notes: [] }, { name: t('bass'), instrument: '', drum: false, notes: [] }], duration: sure };
     durum.song = song;
     mp3Notalari();
     sarkiAyarla(song, 'mp3', `${f.name} · ${fmt(buf.duration)}`);
@@ -453,7 +453,14 @@ function mp3Notalari() {
     for (let i = Math.max(0, n.kare - 2); i <= Math.min(on.length - 1, n.kare + 2); i++) m = Math.max(m, on[i][p] || 0);
     return m;
   };
-  durum.song.tracks[0].notes = notaTemizle(notalar, vurus);
+  // Melodi: en tiz nota değil, izlenen çizgi (yoğun karışımda gitar/zil üst seslerine kaymasın, engine.js
+  // melodiIzle). Bas: melodiye girmeyen pes notalardan aynı yöntemle; melodinin üstüne çıkan bas atılır.
+  const temiz = notaTemizle(notalar, vurus);
+  const mel = E.melodiIzle(temiz, { lo: 48, hi: 84 });
+  const ust = (n) => mel.some(m => m.time < n.time + n.duration && n.time < m.time + m.duration && m.midi <= n.midi);
+  const bas = E.melodiIzle(temiz.filter(n => n.midi <= 55 && !ust(n)), { lo: 28, hi: 55 }).filter(n => !ust(n));
+  durum.song.tracks[0].notes = mel;
+  durum.song.tracks[1].notes = bas;
   onbellek.clear();
   parcalariCiz();
 }
