@@ -299,9 +299,10 @@ function motionMoves(arr, mo, ratio) {
  * fikir: otherpuppy7-beep/Bambu_music, kod alınmadı). Bas: aynı G1'lere Y'de kayma payı eklenir
  * (dy = v·T/2, yol L korunur), perdesi kaymadaki gibi hızdan gelir; bas yoksa melodinin bir oktav
  * pesini kayar, kafa yine yürür (Feridun: "sadece titreşimle çalınca izlemesi keyifli olmuyor").
- * Titreşim 82–294 Hz'de çalar: 350 Hz bir mikroadımın altında kaldı, çalmadı (17 kaydı). */
+ * Titreşim 165–311 Hz'de çalar: 350 Hz bir mikroadımın altında kaldı, çalmadı (17 kaydı); 110–156 Hz'de motor
+ * cızırdıyor (16–20 kayıtları, 1,4–6 kHz +10–15 dB, ivmeyi düşürmek geçirmedi), o yüzden alt sınır Mi3. */
 const TITRESIM_A = 20000;              // mm/s², P1S profilindeki machine_max_acceleration_x
-const TITRESIM_ALT = 40, TITRESIM_UST = 62;   // Mi2 82 Hz – Re4 294 Hz
+const TITRESIM_ALT = 52, TITRESIM_UST = 63;   // Mi3 165 Hz – Re#4 311 Hz: tam bir oktav, her nota tek yere düşer
 const TITRESIM_Y = 40;                 // mm: Y kayması merkezden en fazla bu kadar gider
 // yazılan titreşim frekansı → duyulan / yazılan (16 ve 17 kayıtları, telefon)
 const TITRESIM_OLCUM = [[55, 0.869], [82, 0.893], [110, 0.905], [165, 0.945], [220, 0.985], [250, 1.0], [280, 1.025], [316, 1.019]];
@@ -314,13 +315,19 @@ function titresimOran(f) {
 // Kayma eklenince (18 ve 19 kayıtları) titreşim ortalama +23/+30 sent tiz çıktı: hedef 25 sent pes yazılır.
 const TITRESIM_KAYMA_DUZELT = Math.pow(2, -25 / 1200);
 function titresimYazilan(h) { const g = h * TITRESIM_KAYMA_DUZELT; let f = g; for (let i = 0; i < 20; i++) f = g / titresimOran(f); return f; }
-/* Melodiyi titreşim aralığına oktavla kaydırır: aralığa en uzun süre düşen kaydırma (eşitlikte tizi). */
+/* Melodiyi titreşim aralığına yarım seslerle kaydırır: oktav katlamadan aralığa en uzun süre düşen; eşitlikte
+ * Mi3'te (165 Hz, hafif cızırtı: +3 dB) az kalan, o da eşitse en pesi (yol uzun, ses gür; 300 Hz üstü kısık). Bas aynı tonda kalır (basTon). */
+const basTon = (kay) => ((kay + 5) % 12 + 12) % 12 - 5;   // kaydırmanın oktavsız kısmı: −5..+6
 function titresimKaydir(arr) {
-  let best = 0, bestSure = -1;
-  for (let k = -48; k <= 24; k += 12) {
-    let s = 0;
-    for (const sl of arr.slices) { const m = sl.n.Y; if (m && m + k >= TITRESIM_ALT && m + k <= TITRESIM_UST) s += sl.b - sl.a; }
-    if (s >= bestSure) { bestSure = s; best = k; }
+  let best = 0, bestPuan = [-1];
+  for (let k = -48; k <= 24; k++) {
+    let sure = 0, mi3 = 0;
+    for (const sl of arr.slices) {
+      const p = sl.n.Y && sl.n.Y + k;
+      if (p && p >= TITRESIM_ALT && p <= TITRESIM_UST) { sure += sl.b - sl.a; if (p === TITRESIM_ALT) mi3 += sl.b - sl.a; }
+    }
+    const puan = [sure, -mi3], i = puan.findIndex((v, j) => v !== bestPuan[j]);
+    if (i >= 0 && puan[i] > bestPuan[i]) { best = k; bestPuan = puan; }
   }
   return best;
 }
@@ -338,7 +345,7 @@ function titresimMoves(arr, mo, ratio) {
   const r4 = (x) => +x.toFixed(4), s4 = (x) => (x === 0 ? '0' : String(x));
   arr.slices.forEach((sl, i) => {
     const t = (sl.b - sl.a) / 100; sec += t;
-    const mel = sl.n.Y ? titresimNota(sl.n.Y, kay) : 0, bas = sl.n.Z;
+    const mel = sl.n.Y ? titresimNota(sl.n.Y, kay) : 0, bas = sl.n.Z && sl.n.Z + basTon(kay);
     if (!mel && !bas) { lines.push(`M400 P${Math.round(t * 1000)}`); sonra = 0; return; }
     // kayma hızı: bas notası (kayma yöntemindeki perde) ya da yoksa melodinin bir oktav pesi
     let v = (bas ? hz(bas) : hz(mel)) / ADIM_MM * k;
@@ -507,7 +514,7 @@ function renderPrinter(arr, rate, gur) {
   const ses = { Y: 1, Z: gur ? 0.3 : 1 };
   if (gur) {
     const kay = titresimKaydir(arr);
-    arr = Object.assign({}, arr, { slices: arr.slices.map(sl => { const m = sl.n.Y ? titresimNota(sl.n.Y, kay) : 0; return Object.assign({}, sl, { n: { X: 0, Y: m && m + 12, Z: sl.n.Z || m } }); }) });
+    arr = Object.assign({}, arr, { slices: arr.slices.map(sl => { const m = sl.n.Y ? titresimNota(sl.n.Y, kay) : 0; return Object.assign({}, sl, { n: { X: 0, Y: m && m + 12, Z: sl.n.Z ? sl.n.Z + basTon(kay) : m } }); }) });
   }
   for (const v of VOICES) {
     let phase = 0, lp = 0, prev = 0, env = 0;
