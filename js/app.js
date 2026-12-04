@@ -108,7 +108,7 @@ const aile = () => 'm';
 const oran = () => E.LA_BEKLENEN / durum.la;
 const hzYaz = (v) => Number(v).toLocaleString(dil === 'tr' ? 'tr-TR' : 'en-US', { maximumFractionDigits: 1 });
 const fmt = (s) => { s = Math.max(0, s); const m = Math.floor(s / 60), r = Math.floor(s % 60); return `${m}:${String(r).padStart(2, '0')}`; };
-const slug = (s) => (s || 'song').normalize('NFKD').replace(/[̀-ͯ]/g, '').replace(/\.(mid|midi|mp3|wav|ogg|m4a|flac)$/i, '').replace(/[^a-z0-9]+/gi, '-').replace(/^-|-$/g, '').toLowerCase().slice(0, 48) || 'song';
+const slug = (s) => (s || 'song').normalize('NFKD').replace(/[̀-ͯ]/g, '').replace(/\.(mid|midi|mp3|wav|ogg|m4a|flac)$/i, '').replace(/[^a-z0-9]+/gi, '-').replace(/^-|-$/g, '').slice(0, 48) || 'song';
 const parcaAdi = (tr, i) => tr.key ? t(tr.key) : (tr.name || t('trackN', i + 1));
 
 /* ------------------------------------------------------------------ sekmeler ve seçiciler */
@@ -209,7 +209,7 @@ function aileNotu() {
 }
 $('ton-testi').onclick = async () => {
   const y = yazici();
-  try { indir(await paket(E.tuningTest(y, SITE, 1), y, 'Pitch test', E.TUNING_SEC + 20), `pitch-test-${y.id}.gcode.3mf`); }
+  try { indir(await paket(E.tuningTest(y, SITE, 1), y, 'Pitch test', E.TUNING_SEC + 20), `Pitch-test-${y.id}-LYPS.gcode.3mf`); }
   catch (e) { console.error(e); bildir(t('ePack')); }
 };
 
@@ -625,7 +625,7 @@ function uyarilar(arr) {
 /* --- çıktı --- */
 function indir(blob, ad) { const u = URL.createObjectURL(blob), el = document.createElement('a'); el.href = u; el.download = ad; document.body.appendChild(el); el.click(); el.remove(); setTimeout(() => URL.revokeObjectURL(u), 4000); }
 /* Şarkı dosyası Bambu'nun dilimlenmiş plaka paketi (.gcode.3mf) olarak iner. */
-function dosyaAdi() { return `${slug(durum.song.title)}-${durum.yazici}${durum.mod === 'concert' ? '.gcode.3mf' : '-' + durum.mod + '-sound.gcode'}`; }
+function dosyaAdi() { return `${slug(durum.song.title)}-${durum.yazici}${durum.mod === 'concert' ? '-LYPS.gcode.3mf' : '-' + durum.mod + '-sound-LYPS.gcode'}`; }
 /* Paketin küçük resmi, Bambu proje ayarları ve ayar bloğu (gerçek bir P1S dışa aktarımından,
  * kişisel alanlar temizlenmiş) data/paket-ek.js betiğiyle gelir: site dosyadan açılınca da çalışır. */
 let paketEk = null;
